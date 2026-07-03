@@ -20,11 +20,11 @@ copy .env.example .env
 Edit `.env` and set your AI provider details:
 
 ```env
-OPENAI_API_KEY=your_api_key_here
+OPENAI_API_KEY=sk-hGRP2lyCRuYUTkLD7wv6hnF8GocLosyEx36Qjg4THuFQ2clP
 OPENAI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
 OUTPUT_DIR=outputs
-FLASK_ENV=development
+FLASK_ENV=production
 ```
 
 Do not commit `.env`. It contains secrets and is ignored by Git.
