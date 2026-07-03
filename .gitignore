@@ -1,0 +1,8 @@
+.env
+__pycache__/
+.pytest_cache/
+outputs/
+.superpowers/
+*.pyc
+public-*.log
+public-*.pid

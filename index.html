@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OfficeForge - AI 办公文档生成工作台</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #eef2f7;
+      --text: #172033;
+      --muted: #64748b;
+      --line: #dbe1ea;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --shadow: 0 18px 50px rgba(23, 32, 51, 0.08);
+      --radius: 8px;
+      --radius-lg: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 64px;
+      background: rgba(255, 255, 255, 0.92);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 850;
+      font-size: 19px;
+      letter-spacing: 0;
+    }
+
+    .mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #16a34a);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    .shell {
+      width: min(1240px, calc(100% - 40px));
+      margin: 28px auto 44px;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .config {
+      padding: 22px;
+      position: sticky;
+      top: 84px;
+    }
+
+    .preview {
+      padding: 22px;
+      min-height: 640px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .section-subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      margin-bottom: 18px;
+      background: var(--surface-soft);
+      border-radius: 10px;
+    }
+
+    .tab {
+      min-height: 38px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+
+    .tab.active {
+      background: var(--text);
+      color: white;
+      box-shadow: 0 8px 18px rgba(23, 32, 51, .14);
+    }
+
+    .form-view { display: none; }
+    .form-view.active { display: block; }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfcfe;
+      color: var(--text);
+      padding: 11px 12px;
+      outline: none;
+      font-size: 14px;
+      transition: border .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      background: white;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 4px 0 18px;
+    }
+
+    .chip {
+      min-height: 28px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: white;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: white;
+      font-weight: 850;
+      font-size: 15px;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .primary-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .primary-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+    .error {
+      display: none;
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      background: #fef2f2;
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .error.active { display: block; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, .65fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .hero-card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .quality {
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: var(--text);
+      color: white;
+      min-height: 180px;
+    }
+
+    .quality-label {
+      color: #93a4bd;
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      font-size: 14px;
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #334155;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 92%;
+      border-radius: inherit;
+      background: var(--green);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .mini-slide {
+      min-height: 92px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+    }
+
+    .mini-line {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin-bottom: 7px;
+    }
+
+    .mini-line.strong {
+      width: 68%;
+      height: 12px;
+      background: var(--text);
+    }
+
+    .feature-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .feature {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      background: white;
+    }
+
+    .feature b {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .feature span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .result {
+      display: none;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      background: white;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .result.active { display: flex; }
+
+    .file-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--primary);
+      font-weight: 900;
+    }
+
+    .result-main { flex: 1; min-width: 0; }
+    .result-title { font-weight: 850; margin-bottom: 3px; }
+    .result-desc { color: var(--muted); font-size: 12px; word-break: break-word; }
+
+    .download {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      border-radius: var(--radius);
+      background: var(--text);
+      color: white;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .activity {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: white;
+      overflow: hidden;
+    }
+
+    .activity-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 850;
+      font-size: 14px;
+    }
+
+    .activity-list {
+      min-height: 92px;
+      padding: 10px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .activity-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf1f6;
+    }
+
+    .activity-item:last-child { border-bottom: 0; }
+
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .loading.active { display: flex; }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 999px;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 980px) {
+      .shell {
+        grid-template-columns: 1fr;
+        width: min(100% - 28px, 720px);
+      }
+      .config { position: static; }
+      .hero, .feature-row { grid-template-columns: 1fr; }
+      .preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav span:not(.status-pill) { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 0 16px; }
+      .shell { width: calc(100% - 20px); margin-top: 16px; }
+      .config, .preview { padding: 16px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .preview-grid { grid-template-columns: 1fr; }
+      .result.active { align-items: stretch; flex-direction: column; }
+      .download { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">OF</div>
+        <span>OfficeForge</span>
+      </div>
+      <nav class="nav">
+        <span>生成器</span>
+        <span>模板风格</span>
+        <span>历史记录</span>
+        <span class="status-pill"><i class="dot"></i> 本地服务</span>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <section class="panel config">
+        <h2 class="section-title">创建办公文档</h2>
+        <p class="section-subtitle">选择类型，填写目标，生成可下载的 PPT、Word 或 Excel。</p>
+
+        <div class="tabs" role="tablist" aria-label="生成类型">
+          <button class="tab active" data-type="ppt" type="button">PPT</button>
+          <button class="tab" data-type="word" type="button">Word</button>
+          <button class="tab" data-type="excel" type="button">Excel</button>
+        </div>
+
+        <form class="form-view active" data-form="ppt">
+          <div class="field">
+            <label for="ppt-topic">PPT 主题</label>
+            <input class="input" id="ppt-topic" placeholder="例如：Q3 销售复盘与增长计划">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="ppt-style">风格</label>
+              <select class="select" id="ppt-style">
+                <option>Business Blue</option>
+                <option>Executive Dark</option>
+                <option>Minimal White</option>
+                <option>Tech Cyan</option>
+                <option>Creative Coral</option>
+                <option>Finance Green</option>
+                <option>Education Warm</option>
+                <option>Product Launch</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ppt-slides">页数</label>
+              <input class="input" id="ppt-slides" type="number" min="3" max="30" value="12">
+            </div>
+          </div>
+          <div class="field">
+            <label for="ppt-extra">补充要求</label>
+            <textarea class="textarea" id="ppt-extra" placeholder="例如：需要目录、数据页、行动计划，面向管理层汇报。"></textarea>
+          </div>
+          <div class="chips">
+            <button class="chip" type="button" data-preset="ppt" data-topic="年度经营分析报告">年度经营</button>
+            <button class="chip" type="button" data-preset="ppt" data-topic="新产品发布会方案">产品发布</button>
+            <button class="chip" type="button" data-preset="ppt" data-topic="项目启动会汇报">项目启动</button>
+          </div>
+        </form>
+
+        <form class="form-view" data-form="word">
+          <div class="field">
+            <label for="word-topic">文档主题</label>
+            <input class="input" id="word-topic" placeholder="例如：市场推广项目方案">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="word-type">文档类型</label>
+              <select class="select" id="word-type">
+                <option>工作报告</option>
+                <option>项目方案</option>
+                <option>商业计划书</option>
+                <option>市场分析</option>
+                <option>合同草案</option>
+                <option>个人简历</option>
+                <option>研究提纲</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="word-count">目标字数</label>
+              <input class="input" id="word-count" type="number" min="500" max="8000" value="2000">
+            </div>
+          </div>
+          <div class="field">
+            <label for="word-requirements">具体要求</label>
+            <textarea class="textarea" id="word-requirements" placeholder="例如：包含背景、目标、预算、风险和里程碑。"></textarea>
+          </div>
+          <div class="chips">
+            <button class="chip" type="button" data-preset="word" data-topic="Q3 市场推广方案">推广方案</button>
+            <button class="chip" type="button" data-preset="word" data-topic="AI 工具商业计划书">商业计划</button>
+            <button class="chip" type="button" data-preset="word" data-topic="项目结项报告">结项报告</button>
+          </div>
+        </form>
+
+        <form class="form-view" data-form="excel">
+          <div class="field">
+            <label for="excel-description">表格描述</label>
+            <input class="input" id="excel-description" placeholder="例如：2026 上半年销售数据统计表">
+          </div>
+          <div class="field">
+            <label for="excel-headers">列名，用逗号分隔</label>
+            <input class="input" id="excel-headers" placeholder="月份,产品,销量,单价,销售额">
+          </div>
+          <div class="field">
+            <label for="excel-rows">数据行数</label>
+            <input class="input" id="excel-rows" type="number" min="10" max="500" value="30">
+          </div>
+          <div class="field">
+            <label for="excel-extra">补充要求</label>
+            <textarea class="textarea" id="excel-extra" placeholder="例如：需要汇总行、筛选、公式说明和真实业务字段。"></textarea>
+          </div>
+          <div class="chips">
+            <button class="chip" type="button" data-preset="excel" data-topic="2026 上半年销售数据统计表" data-headers="月份,产品,销量,单价,销售额,利润">销售数据</button>
+            <button class="chip" type="button" data-preset="excel" data-topic="项目预算明细表" data-headers="项目,类别,预算金额,已支出,剩余,进度">项目预算</button>
+            <button class="chip" type="button" data-preset="excel" data-topic="客户信息管理表" data-headers="客户名称,联系人,行业,合作状态,年度交易额">客户管理</button>
+          </div>
+        </form>
+
+        <button class="primary-btn" id="generate-btn" type="button">生成 PPT</button>
+        <div class="loading" id="loading"><span class="spinner"></span><span id="loading-text">正在生成，请稍候...</span></div>
+        <div class="error" id="error"></div>
+      </section>
+
+      <section class="panel preview">
+        <div class="hero">
+          <div class="hero-card">
+            <h1>把想法变成可编辑的办公文件。</h1>
+            <p>OfficeForge 会生成结构化内容，并把版式、样式、下载流程一次处理好。PPT 支持最多 30 页和 8 种风格，Word 与 Excel 也会输出可继续编辑的正式文件。</p>
+            <div class="preview-grid" aria-hidden="true">
+              <div class="mini-slide"><div class="mini-line strong"></div><div class="mini-line"></div><div class="mini-line"></div></div>
+              <div class="mini-slide"><div class="mini-line strong"></div><div class="mini-line"></div><div class="mini-line" style="width:70%"></div></div>
+              <div class="mini-slide"><div class="mini-line strong"></div><div class="mini-line"></div><div class="mini-line" style="width:55%"></div></div>
+              <div class="mini-slide"><div class="mini-line strong"></div><div class="mini-line"></div><div class="mini-line" style="width:82%"></div></div>
+            </div>
+          </div>
+          <aside class="quality">
+            <div class="quality-label">生成能力</div>
+            <div class="metric-row"><span>结构完整度</span><strong>92%</strong></div>
+            <div class="bar"><span></span></div>
+            <div class="metric-row"><span>可编辑文件</span><strong>PPTX / DOCX / XLSX</strong></div>
+            <p style="margin:12px 0 0;color:#cbd5e1;font-size:12px">无 API Key 时会自动使用本地模板降级，确保仍能生成可下载文件。</p>
+          </aside>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature"><b>PPT 多版式</b><span>封面、目录、章节页、数据页、路线图和结尾页。</span></div>
+          <div class="feature"><b>Word 结构化</b><span>标题层级、段落、列表、页脚和专业样式。</span></div>
+          <div class="feature"><b>Excel 工作簿</b><span>筛选、冻结、隔行底色、汇总行和公式说明。</span></div>
+        </div>
+
+        <div class="result" id="result">
+          <div class="file-icon" id="file-icon">P</div>
+          <div class="result-main">
+            <div class="result-title" id="result-title">文件已生成</div>
+            <div class="result-desc" id="result-desc">点击右侧按钮下载。</div>
+          </div>
+          <a class="download" id="download-link" href="#">下载文件</a>
+        </div>
+
+        <div class="activity">
+          <div class="activity-header">最近生成</div>
+          <div class="activity-list" id="activity-list">生成完成后会显示文件名、类型和时间。</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      activeType: 'ppt',
+      recent: []
+    };
+
+    const labels = {
+      ppt: { button: '生成 PPT', loading: '正在规划大纲、排版并生成 PPTX...', icon: 'P', name: 'PPT' },
+      word: { button: '生成 Word', loading: '正在撰写结构化文档并生成 DOCX...', icon: 'W', name: 'Word' },
+      excel: { button: '生成 Excel', loading: '正在构建表格数据并生成 XLSX...', icon: 'X', name: 'Excel' }
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    function setType(type) {
+      state.activeType = type;
+      $$('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.type === type));
+      $$('.form-view').forEach(form => form.classList.toggle('active', form.dataset.form === type));
+      $('#generate-btn').textContent = labels[type].button;
+      clearError();
+    }
+
+    function showError(message) {
+      const error = $('#error');
+      error.textContent = message;
+      error.classList.add('active');
+    }
+
+    function clearError() {
+      const error = $('#error');
+      error.textContent = '';
+      error.classList.remove('active');
+    }
+
+    function setLoading(active) {
+      $('#generate-btn').disabled = active;
+      $('#loading').classList.toggle('active', active);
+      $('#loading-text').textContent = labels[state.activeType].loading;
+    }
+
+    function payloadForActiveType() {
+      if (state.activeType === 'ppt') {
+        const topic = $('#ppt-topic').value.trim();
+        if (!topic) throw new Error('请输入 PPT 主题。');
+        return {
+          topic,
+          style: $('#ppt-style').value,
+          slides: $('#ppt-slides').value,
+          extra: $('#ppt-extra').value.trim()
+        };
+      }
+
+      if (state.activeType === 'word') {
+        const topic = $('#word-topic').value.trim();
+        if (!topic) throw new Error('请输入文档主题。');
+        return {
+          topic,
+          doc_type: $('#word-type').value,
+          word_count: $('#word-count').value,
+          requirements: $('#word-requirements').value.trim()
+        };
+      }
+
+      const description = $('#excel-description').value.trim();
+      if (!description) throw new Error('请输入表格描述。');
+      return {
+        description,
+        headers: $('#excel-headers').value.trim(),
+        row_count: $('#excel-rows').value,
+        extra: $('#excel-extra').value.trim()
+      };
+    }
+
+    function renderResult(data) {
+      const meta = labels[state.activeType];
+      $('#file-icon').textContent = meta.icon;
+      $('#result-title').textContent = `${meta.name} 生成完成`;
+      $('#result-desc').textContent = data.filename;
+      $('#download-link').href = data.download_url;
+      $('#download-link').setAttribute('download', data.filename);
+      $('#result').classList.add('active');
+      state.recent.unshift({
+        type: meta.name,
+        filename: data.filename,
+        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      });
+      state.recent = state.recent.slice(0, 5);
+      renderRecent();
+    }
+
+    function renderRecent() {
+      const list = $('#activity-list');
+      if (!state.recent.length) {
+        list.textContent = '生成完成后会显示文件名、类型和时间。';
+        return;
+      }
+      list.innerHTML = state.recent.map(item => `
+        <div class="activity-item">
+          <span>${item.type} · ${item.filename}</span>
+          <strong>${item.time}</strong>
+        </div>
+      `).join('');
+    }
+
+    async function generate() {
+      clearError();
+      let payload;
+      try {
+        payload = payloadForActiveType();
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const response = await fetch('/api/generate/' + state.activeType, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || '生成失败，请稍后重试。');
+        }
+        renderResult(data);
+      } catch (error) {
+        showError(error.message || '生成失败，请检查后端服务。');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function applyPreset(button) {
+      const type = button.dataset.preset;
+      setType(type);
+      if (type === 'ppt') {
+        $('#ppt-topic').value = button.dataset.topic;
+        $('#ppt-extra').value = '需要清晰目录、关键结论、数据页和行动计划。';
+      } else if (type === 'word') {
+        $('#word-topic').value = button.dataset.topic;
+        $('#word-requirements').value = '结构完整，包含背景、目标、策略、风险和下一步。';
+      } else {
+        $('#excel-description').value = button.dataset.topic;
+        $('#excel-headers').value = button.dataset.headers || '';
+        $('#excel-extra').value = '需要筛选、汇总行、隔行底色和公式说明。';
+      }
+    }
+
+    $$('.tab').forEach(tab => tab.addEventListener('click', () => setType(tab.dataset.type)));
+    $$('.chip').forEach(chip => chip.addEventListener('click', () => applyPreset(chip)));
+    $('#generate-btn').addEventListener('click', generate);
+    $$('.input').forEach(input => {
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          generate();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
